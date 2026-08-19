@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine 6</title>
+</head>
+<body>
+
+    <h1>Item Management System</h1>
+
+    <div>
+
+        <div>
+            <label for="itemName">Item Name:</label>
+            <input type="text" id="itemName" />
+        </div>
+
+        <div>
+            <!-- Added 'min="1"' to prevent negative numbers to be added -->
+            <label for="itemQty">Quantity:</label>
+            <input type="number" id="itemQty" min="1" />
+        </div>
+
+        <div>
+            <!-- Added 'min="0.01"'' to prevent negative numbers to be added -->
+            <label for="itemPrice">Price:</label>
+            <input type="number" id="itemPrice" step="any" min="0.01" />
+        </div>
+
+        
+        <div id="addBtnGroup">
+            <button id="addBtn" onclick="addItem()">Add Item</button>
+        </div>
+
+        <!-- The update buttons-->
+        <div id="updateBtnGroup" style="display: none;">
+            <button id="saveUpdateBtn" onclick="saveUpdate()">Save Update</button>
+            <button id="cancelUpdateBtn" onclick="cancelUpdate()">Cancel Update</button>
+        </div>
+
+        <!-- Checking fields input correctly and giving action message -->
+        <div id="msgArea"></div>
+        
+        <!-- Use to show the info when updeting -->
+        <div id="editingInfo" style="display: none;"></div>
+
+    </div>
+
+    <hr />
+
+    <h2>Item Records</h2>
+
+    <table border="1">
+
+        <thead>
+
+            <tr>
+
+                <th>CTR</th>
+                <th>Item Name</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Total Price</th>
+                <th>Actions</th>
+
+            </tr>
+        </thead>
+
+        <tbody id="recordsTbody">
+
+            <tr id="emptyRow">
+
+                <td colspan="6">No item records available.</td>
+
+            </tr>
+
+        </tbody>
+
+        <tfoot>
+
+            <tr>
+
+                <td colspan="4" align="center"><b>Grand Total</b></td>
+                <td id="grandTotalCell"><b>0</b></td>
+                <td></td>
+
+            </tr>
+
+        </tfoot>
+
+    </table>
+
+    <script>
+        // Starting sets for when the display will show
+        let items = [];
+        let nextCtr = 10001;
+        let editingCtr = null;
+
+        // The elements for the function
+        const itemNameInput = document.getElementById('itemName');
+        const itemQtyInput = document.getElementById('itemQty');
+        const itemPriceInput = document.getElementById('itemPrice');
+        
+        const addBtnGroup = document.getElementById('addBtnGroup');
+        const updateBtnGroup = document.getElementById('updateBtnGroup');
+        
+        const msgArea = document.getElementById('msgArea');
+        const editingInfo = document.getElementById('editingInfo');
+        
+        const recordsTbody = document.getElementById('recordsTbody');
+        const grandTotalCell = document.getElementById('grandTotalCell');
+
+        // Validation functons when need to call for the add item
+        function validateInputs(name, qtyStr, priceStr) {
+            if (!name) {
+                return 'Please enter the item name.';
+            }
+
+            const qty = parseFloat(qtyStr);
+
+            // Make sure to block empty, NaN, 0, or negative numbers
+            if (!qtyStr || isNaN(qty) || qty <= 0) {
+                return 'Quantity must be greater than zero.';
+            }
+
+            const price = parseFloat(priceStr);
+            
+            // Make sure to block empty, NaN, 0, or negative numbers
+            if (!priceStr || isNaN(price) || price <= 0) {
+                return 'Price must be greater than zero.';
+            }
+
+            // Use if all input fields are valid
+            return null;
+
+        }
+
+        // The add item function
+        function addItem() {
+            msgArea.innerText = '';
+
+            const name = itemNameInput.value.trim();
+            const qtyStr = itemQtyInput.value.trim();
+            const priceStr = itemPriceInput.value.trim();
+
+            // Checks if every fields are correct
+            const error = validateInputs(name, qtyStr, priceStr);
+            if (error) {
+                msgArea.innerText = error;
+                return;
+            }
+
+            const qty = parseFloat(qtyStr);
+            const price = parseFloat(priceStr);
+
+            // Add new record
+            const newRecord = {
+                ctr: nextCtr,
+                name: name,
+                qty: qty,
+                price: price,
+                total: qty * price
+            };
+
+            items.push(newRecord);
+
+            msgArea.innerText = `Record ${nextCtr} was added successfully.`;
+            nextCtr++;
+
+            clearFormInputs();
+            renderTable();
+        }
+
+        // Update function
+        function startUpdate(ctr) {
+            const item = items.find(i => i.ctr === ctr);
+            if (!item) return;
+
+            editingCtr = ctr;
+
+            // Retrieve item and put back to the fields to update
+            itemNameInput.value = item.name;
+            itemQtyInput.value = item.qty;
+            itemPriceInput.value = item.price;
+
+            // Switch from the add item to update item button
+            addBtnGroup.style.display = 'none';
+            updateBtnGroup.style.display = 'block';
+
+            msgArea.innerText = '';
+            editingInfo.innerText = `You are updating record ${ctr}.`;
+            editingInfo.style.display = 'block';
+        }
+
+        // Saving the updated fields
+        function saveUpdate() {
+            msgArea.innerText = '';
+
+            const name = itemNameInput.value.trim();
+            const qtyStr = itemQtyInput.value.trim();
+            const priceStr = itemPriceInput.value.trim();
+
+            // Checks if every fields are correct
+            const error = validateInputs(name, qtyStr, priceStr);
+            if (error) {
+                msgArea.innerText = error;
+                return;
+            }
+
+            const qty = parseFloat(qtyStr);
+            const price = parseFloat(priceStr);
+
+            // Update the item fields
+            const itemIndex = items.findIndex(i => i.ctr === editingCtr);
+            if (itemIndex !== -1) {
+                items[itemIndex].name = name;
+                items[itemIndex].qty = qty;
+                items[itemIndex].price = price;
+                items[itemIndex].total = qty * price;
+            }
+
+            const updatedRecordId = editingCtr;
+            exitUpdateMode();
+
+            msgArea.innerText = `Record ${updatedRecordId} was updated successfully.`;
+            renderTable();
+        }
+
+        function cancelUpdate() {
+            exitUpdateMode();
+            msgArea.innerText = 'Update was cancelled';
+        }
+
+        // Return to the add item button
+        function exitUpdateMode() {
+            editingCtr = null;
+            clearFormInputs();
+
+            addBtnGroup.style.display = 'block';
+            updateBtnGroup.style.display = 'none';
+            editingInfo.style.display = 'none';
+            editingInfo.innerText = '';
+        }
+
+        function deleteItem(ctr) {
+            items = items.filter(i => i.ctr !== ctr);
+
+            if (editingCtr === ctr) {
+                exitUpdateMode();
+            }
+
+            msgArea.innerText = `Record ${ctr} was deleted successfully.`;
+            renderTable();
+        }
+
+        function clearFormInputs() {
+            itemNameInput.value = '';
+            itemQtyInput.value = '';
+            itemPriceInput.value = '';
+        }
+
+        function renderTable() {
+            recordsTbody.innerHTML = '';
+
+            if (items.length === 0) {
+                recordsTbody.innerHTML = `
+                    <tr id="emptyRow">
+                        <td colspan="6">No item records available.</td>
+                    </tr>
+                `;
+                grandTotalCell.innerHTML = '<b>0</b>';
+                return;
+            }
+
+            let grandTotal = 0;
+
+            items.forEach(item => {
+                grandTotal += item.total;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.ctr}</td>
+                    <td>${escapeHtml(item.name)}</td>
+                    <td>${item.qty}</td>
+                    <td>${item.price}</td>
+                    <td>${item.total}</td>
+                    <td>
+                        <button onclick="startUpdate(${item.ctr})">Update</button>
+                        <button onclick="deleteItem(${item.ctr})">Delete</button>
+                    </td>
+                `;
+                recordsTbody.appendChild(tr);
+            });
+
+            grandTotalCell.innerHTML = `<b>${grandTotal}</b>`;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
